@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOEIC Study App</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --primary: #1a73e8;
+    --primary-dark: #1557b0;
+    --secondary: #34a853;
+    --accent: #ea4335;
+    --lr-color: #1a73e8;
+    --sw-color: #9c27b0;
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --border: #e0e7ef;
+    --text: #1a202c;
+    --text-muted: #718096;
+    --radius: 12px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+    gap: 8px;
+    overflow-x: auto;
+  }
+  .nav-logo {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--primary);
+    white-space: nowrap;
+    margin-right: 16px;
+    padding: 16px 0;
+  }
+  .nav-btn {
+    background: none;
+    border: none;
+    padding: 14px 16px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .nav-btn:hover { color: var(--primary); }
+  .nav-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  /* MAIN */
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 16px;
+  }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 600px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  /* SCORE BADGE */
+  .score-display {
+    text-align: center;
+    padding: 16px;
+    border-radius: var(--radius);
+    background: var(--bg);
+  }
+  .score-display .label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .score-display .value { font-size: 48px; font-weight: 900; line-height: 1.1; margin: 8px 0 4px; }
+  .score-display .max { font-size: 14px; color: var(--text-muted); }
+  .score-display .diff { font-size: 13px; font-weight: 700; margin-top: 4px; }
+  .score-lr .value { color: var(--lr-color); }
+  .score-sw .value { color: var(--sw-color); }
+  .diff-up { color: var(--secondary); }
+  .diff-down { color: var(--accent); }
+
+  /* FORM */
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 120px; }
+  label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+  input, select {
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 14px;
+    background: var(--surface);
+    color: var(--text);
+    width: 100%;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+  /* BUTTONS */
+  .btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn:hover { opacity: 0.88; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-secondary { background: var(--secondary); color: white; }
+  .btn-danger { background: var(--accent); color: white; }
+  .btn-outline { background: none; border: 1.5px solid var(--border); color: var(--text); }
+  .btn-sm { padding: 6px 12px; font-size: 13px; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; padding: 10px 14px; border-bottom: 2px solid var(--border); font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .badge-lr { background: #e3f0fd; color: var(--lr-color); }
+  .badge-sw { background: #f3e5f5; color: var(--sw-color); }
+
+  /* TABS */
+  .tab-bar {
+    display: flex;
+    gap: 4px;
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 20px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: background 0.2s, color 0.2s;
+  }
+  .tab-btn.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* QUIZ */
+  .quiz-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .quiz-meta .timer {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .progress-bar-wrap { background: var(--bg); border-radius: 99px; height: 6px; margin-bottom: 20px; }
+  .progress-bar { background: var(--primary); height: 6px; border-radius: 99px; transition: width 0.3s; }
+  .question-text {
+    font-size: 16px;
+    line-height: 1.7;
+    margin-bottom: 20px;
+    padding: 20px;
+    background: var(--bg);
+    border-radius: var(--radius);
+  }
+  .question-text .blank {
+    display: inline-block;
+    width: 100px;
+    border-bottom: 2.5px solid var(--primary);
+    margin: 0 4px;
+    vertical-align: bottom;
+  }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  @media (max-width: 500px) { .choices { grid-template-columns: 1fr; } }
+  .choice-btn {
+    padding: 14px 16px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    cursor: pointer;
+    text-align: left;
+    font-size: 14px;
+    transition: border-color 0.2s, background 0.2s;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--primary); background: #e8f0fe; }
+  .choice-btn .choice-key {
+    font-weight: 800;
+    color: var(--primary);
+    min-width: 20px;
+  }
+  .choice-btn.correct { border-color: var(--secondary); background: #e6f4ea; }
+  .choice-btn.incorrect { border-color: var(--accent); background: #fce8e6; }
+  .choice-btn:disabled { cursor: default; }
+  .explanation {
+    background: #e8f0fe;
+    border-left: 4px solid var(--primary);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .explanation.show { display: block; }
+  .quiz-result {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .quiz-result .score-big {
+    font-size: 72px;
+    font-weight: 900;
+    color: var(--primary);
+    line-height: 1;
+  }
+  .quiz-result .score-label { font-size: 18px; color: var(--text-muted); margin: 8px 0 24px; }
+
+  /* FLASHCARD */
+  .flashcard-wrap { perspective: 1000px; margin: 20px auto; max-width: 480px; }
+  .flashcard {
+    width: 100%;
+    height: 200px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s;
+    cursor: pointer;
+  }
+  .flashcard.flipped { transform: rotateY(180deg); }
+  .flashcard-face {
+    position: absolute;
+    inset: 0;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    backface-visibility: hidden;
+  }
+  .flashcard-back { transform: rotateY(180deg); background: #e8f0fe; }
+  .flashcard-word { font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+  .flashcard-sub { font-size: 14px; color: var(--text-muted); }
+  .flashcard-meaning { font-size: 22px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+  .flashcard-ex { font-size: 13px; color: var(--text-muted); text-align: center; line-height: 1.5; }
+  .flashcard-controls { display: flex; justify-content: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+  .flashcard-counter { text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 8px; }
+
+  /* ANALYSIS */
+  .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-bar-wrap { flex: 1; margin: 0 16px; background: var(--bg); border-radius: 99px; height: 8px; }
+  .stat-bar { height: 8px; border-radius: 99px; }
+
+  /* WRITING */
+  .writing-prompt {
+    background: var(--bg);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .writing-prompt .prompt-label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  textarea {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+    line-height: 1.7;
+    resize: vertical;
+    min-height: 140px;
+    font-family: inherit;
+    color: var(--text);
+    transition: border-color 0.2s;
+  }
+  textarea:focus { outline: none; border-color: var(--primary); }
+  .word-count { font-size: 12px; color: var(--text-muted); text-align: right; margin-top: 4px; }
+
+  /* PASSAGE */
+  .passage-box {
+    background: var(--bg);
+    border-radius: var(--radius);
+    padding: 20px;
+    font-size: 14px;
+    line-height: 1.8;
+    margin-bottom: 20px;
+    max-height: 240px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+  }
+
+  /* TARGET BANNER */
+  .target-banner {
+    background: linear-gradient(135deg, #1a73e8 0%, #9c27b0 100%);
+    color: white;
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .target-banner .t-title { font-size: 13px; opacity: 0.8; }
+  .target-banner .t-score { font-size: 36px; font-weight: 900; line-height: 1; }
+  .target-banner .t-type { font-size: 12px; font-weight: 700; opacity: 0.7; text-transform: uppercase; }
+  .target-form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+  .target-form label { font-size: 12px; opacity: 0.8; display: block; margin-bottom: 4px; }
+  .target-form input {
+    width: 100px;
+    background: rgba(255,255,255,0.2);
+    border: 1.5px solid rgba(255,255,255,0.4);
+    color: white;
+    padding: 6px 10px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .target-form input::placeholder { color: rgba(255,255,255,0.5); }
+  .target-form input:focus { border-color: white; outline: none; }
+
+  .no-data {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-muted);
+    font-size: 15px;
+  }
+
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+    margin-right: 6px;
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">📘 TOEIC</div>
+  <button class="nav-btn active" onclick="showPage('dashboard')">ダッシュボード</button>
+  <button class="nav-btn" onclick="showPage('scores')">スコア記録</button>
+  <button class="nav-btn" onclick="showPage('practice')">練習問題</button>
+  <button class="nav-btn" onclick="showPage('flashcard')">単語帳</button>
+  <button class="nav-btn" onclick="showPage('analysis')">分析</button>
+</nav>
+
+<main>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="page-dashboard" class="page active">
+  <div id="target-banner-area"></div>
+
+  <div class="grid-2">
+    <div id="dash-lr" class="card">
+      <div class="card-title">L&amp;R（最新）</div>
+      <div class="score-display score-lr">
+        <div class="label">TOEIC Listening &amp; Reading</div>
+        <div class="value" id="dash-lr-val">—</div>
+        <div class="max">/ 990</div>
+        <div class="diff" id="dash-lr-diff"></div>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:8px; justify-content:center; font-size:13px; color:var(--text-muted);">
+        <span>L: <b id="dash-lr-l">—</b></span>
+        <span>R: <b id="dash-lr-r">—</b></span>
+      </div>
+    </div>
+    <div id="dash-sw" class="card">
+      <div class="card-title">S&amp;W（最新）</div>
+      <div class="score-display score-sw">
+        <div class="label">TOEIC Speaking &amp; Writing</div>
+        <div class="value" id="dash-sw-val">—</div>
+        <div class="max">/ 400</div>
+        <div class="diff" id="dash-sw-diff"></div>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:8px; justify-content:center; font-size:13px; color:var(--text-muted);">
+        <span>S: <b id="dash-sw-s">—</b></span>
+        <span>W: <b id="dash-sw-w">—</b></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">スコア推移</div>
+    <canvas id="dashChart" height="90"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="card-title">練習成績（直近）</div>
+    <div id="dash-practice-stats" class="no-data">まだ練習していません</div>
+  </div>
+</div>
+
+<!-- ===== SCORES ===== -->
+<div id="page-scores" class="page">
+  <div class="card">
+    <div class="card-title">スコアを記録</div>
+    <div class="form-row" style="margin-bottom:16px;">
+      <div class="form-group" style="max-width:140px;">
+        <label>テスト種別</label>
+        <select id="score-type">
+          <option value="LR">L&amp;R</option>
+          <option value="SW">S&amp;W</option>
+        </select>
+      </div>
+      <div class="form-group" style="max-width:160px;">
+        <label>受験日</label>
+        <input type="date" id="score-date">
+      </div>
+    </div>
+
+    <div id="lr-fields">
+      <div class="form-row">
+        <div class="form-group"><label>合計スコア（0-990）</label><input type="number" id="lr-total" min="0" max="990" placeholder="760"></div>
+        <div class="form-group"><label>Listening（0-495）</label><input type="number" id="lr-l" min="0" max="495" placeholder="400"></div>
+        <div class="form-group"><label>Reading（0-495）</label><input type="number" id="lr-r" min="0" max="495" placeholder="360"></div>
+      </div>
+    </div>
+    <div id="sw-fields" style="display:none;">
+      <div class="form-row">
+        <div class="form-group"><label>合計スコア（0-400）</label><input type="number" id="sw-total" min="0" max="400" placeholder="280"></div>
+        <div class="form-group"><label>Speaking（0-200）</label><input type="number" id="sw-s" min="0" max="200" placeholder="140"></div>
+        <div class="form-group"><label>Writing（0-200）</label><input type="number" id="sw-w" min="0" max="200" placeholder="140"></div>
+      </div>
+    </div>
+
+    <div class="form-group" style="max-width:100%; margin-top:12px;">
+      <label>メモ（任意）</label>
+      <input type="text" id="score-memo" placeholder="例：第350回公開テスト">
+    </div>
+    <button class="btn btn-primary" style="margin-top:16px;" onclick="addScore()">記録する</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">記録一覧</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>日付</th><th>種別</th><th>スコア</th><th>L/S</th><th>R/W</th><th>メモ</th><th></th></tr></thead>
+        <tbody id="score-table-body"></tbody>
+      </table>
+    </div>
+    <div id="score-empty" class="no-data" style="display:none;">記録がありません</div>
+  </div>
+</div>
+
+<!-- ===== PRACTICE ===== -->
+<div id="page-practice" class="page">
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="showPracticeTab('p5')">Part 5（文法）</button>
+    <button class="tab-btn" onclick="showPracticeTab('p7')">Part 7（読解）</button>
+    <button class="tab-btn" onclick="showPracticeTab('sw-write')">S&amp;W Writing</button>
+  </div>
+
+  <!-- Part 5 -->
+  <div id="tab-p5" class="tab-content active">
+    <div class="card" id="p5-start-screen">
+      <div class="card-title">Part 5 — 短文穴埋め問題</div>
+      <p style="font-size:14px; color:var(--text-muted); margin-bottom:16px;">文法・語彙問題を解いてスコアアップを目指しましょう。</p>
+      <div class="form-row">
+        <div class="form-group" style="max-width:180px;">
+          <label>問題数</label>
+          <select id="p5-count">
+            <option value="10">10問</option>
+            <option value="20" selected>20問</option>
+            <option value="30">30問（全問）</option>
+          </select>
+        </div>
+        <div class="form-group" style="max-width:180px;">
+          <label>制限時間</label>
+          <select id="p5-time">
+            <option value="0">なし</option>
+            <option value="10" selected>10分</option>
+            <option value="20">20分</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:16px;" onclick="startP5()">スタート</button>
+    </div>
+
+    <div class="card" id="p5-quiz-screen" style="display:none;">
+      <div class="quiz-meta">
+        <span id="p5-q-num">問題 1 / 20</span>
+        <span class="timer" id="p5-timer">10:00</span>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="p5-progress" style="width:0%"></div></div>
+      <div class="question-text" id="p5-question"></div>
+      <div class="choices" id="p5-choices"></div>
+      <div class="explanation" id="p5-explanation"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-outline btn-sm" id="p5-prev-btn" onclick="p5Prev()">← 前へ</button>
+        <button class="btn btn-primary btn-sm" id="p5-next-btn" onclick="p5Next()">次へ →</button>
+      </div>
+    </div>
+
+    <div class="card" id="p5-result-screen" style="display:none;">
+      <div class="quiz-result">
+        <div class="score-big" id="p5-result-score"></div>
+        <div class="score-label">正解</div>
+        <div id="p5-result-msg" style="font-size:15px; color:var(--text-muted); margin-bottom:24px;"></div>
+        <button class="btn btn-primary" onclick="resetP5()">もう一度</button>
+      </div>
+      <div id="p5-review"></div>
+    </div>
+  </div>
+
+  <!-- Part 7 -->
+  <div id="tab-p7" class="tab-content">
+    <div id="p7-screen">
+      <div id="p7-passage-list"></div>
+    </div>
+  </div>
+
+  <!-- SW Writing -->
+  <div id="tab-sw-write" class="tab-content">
+    <div class="card">
+      <div class="card-title">S&W Writing 練習</div>
+      <p style="font-size:14px; color:var(--text-muted); margin-bottom:16px;">Eメール作成（Task 6）やエッセイ（Task 8）の練習をしましょう。</p>
+      <div class="form-row" style="margin-bottom:16px;">
+        <div class="form-group">
+          <label>お題カテゴリ</label>
+          <select id="writing-cat" onchange="loadWritingPrompt()">
+            <option value="email">Eメール（Task 6）</option>
+            <option value="essay">意見文（Task 8）</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button class="btn btn-outline" onclick="loadWritingPrompt()">別のお題</button>
+        </div>
+      </div>
+      <div class="writing-prompt" id="writing-prompt-box">
+        <div class="prompt-label">お題</div>
+        <div id="writing-prompt-text"></div>
+      </div>
+      <div id="writing-notes" style="font-size:13px; color:var(--text-muted); margin-bottom:10px;"></div>
+      <textarea id="writing-area" placeholder="ここに英文を書いてください..." oninput="updateWordCount()"></textarea>
+      <div class="word-count">単語数: <b id="word-count">0</b></div>
+      <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="saveWriting()">保存</button>
+        <button class="btn btn-outline" onclick="clearWriting()">クリア</button>
+        <button class="btn btn-secondary" onclick="showModelAnswer()">模範解答を見る</button>
+      </div>
+    </div>
+    <div class="card" id="model-answer-card" style="display:none;">
+      <div class="card-title">模範解答</div>
+      <div id="model-answer-text" style="font-size:14px; line-height:1.8;"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">保存した解答</div>
+      <div id="saved-writings-list" class="no-data">まだ保存した解答はありません</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FLASHCARD ===== -->
+<div id="page-flashcard" class="page">
+  <div class="card">
+    <div class="card-title">TOEIC 頻出単語帳</div>
+    <div class="form-row" style="margin-bottom:16px;">
+      <div class="form-group" style="max-width:200px;">
+        <label>カテゴリ</label>
+        <select id="fc-category" onchange="loadFlashcards()">
+          <option value="all">すべて</option>
+          <option value="business">ビジネス</option>
+          <option value="finance">金融・経済</option>
+          <option value="hr">人事・採用</option>
+          <option value="travel">旅行・交通</option>
+        </select>
+      </div>
+      <div class="form-group" style="max-width:200px;">
+        <label>表示</label>
+        <select id="fc-mode">
+          <option value="en-ja">英語 → 日本語</option>
+          <option value="ja-en">日本語 → 英語</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flashcard-counter" id="fc-counter">1 / 30</div>
+    <div class="flashcard-wrap">
+      <div class="flashcard" id="flashcard" onclick="flipCard()">
+        <div class="flashcard-face flashcard-front">
+          <div class="flashcard-word" id="fc-front-word"></div>
+          <div class="flashcard-sub" id="fc-front-sub">タップして意味を確認</div>
+        </div>
+        <div class="flashcard-face flashcard-back">
+          <div class="flashcard-meaning" id="fc-back-meaning"></div>
+          <div class="flashcard-ex" id="fc-back-ex"></div>
+        </div>
+      </div>
+    </div>
+    <div class="flashcard-controls">
+      <button class="btn btn-outline" onclick="fcPrev()">← 前</button>
+      <button class="btn btn-danger btn-sm" onclick="fcMark('hard')">難しい 😓</button>
+      <button class="btn btn-secondary btn-sm" onclick="fcMark('ok')">覚えた ✓</button>
+      <button class="btn btn-outline" onclick="fcNext()">次 →</button>
+    </div>
+    <div style="text-align:center; margin-top:16px;">
+      <span style="font-size:13px; color:var(--text-muted);">覚えた: <b id="fc-learned-count">0</b> / <span id="fc-total-count">0</span></span>
+      <button class="btn btn-outline btn-sm" style="margin-left:12px;" onclick="resetFcProgress()">リセット</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ANALYSIS ===== -->
+<div id="page-analysis" class="page">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">L&amp;R スコア推移</div>
+      <canvas id="lrChart" height="150"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">S&amp;W スコア推移</div>
+      <canvas id="swChart" height="150"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">目標スコア設定</div>
+    <div class="form-row">
+      <div class="form-group"><label>L&amp;R 目標スコア</label><input type="number" id="target-lr" min="0" max="990" placeholder="800"></div>
+      <div class="form-group"><label>S&amp;W 目標スコア</label><input type="number" id="target-sw" min="0" max="400" placeholder="300"></div>
+      <div class="form-group"><label>目標日</label><input type="date" id="target-date"></div>
+      <div style="display:flex;align-items:flex-end;">
+        <button class="btn btn-primary" onclick="saveTargets()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Part 5 練習 正答率</div>
+    <div id="p5-accuracy-chart"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">学習ログ</div>
+    <div id="study-log-list" class="no-data">まだ練習記録がありません</div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const PART5_QUESTIONS = [
+  {
+    q: "The annual report will be _____ to all shareholders by the end of this month.",
+    choices: ["distributed","distributing","distribution","distribute"],
+    answer: 0,
+    exp: "be動詞の後に過去分詞を使った受動態。distribute（配布する）→ distributed。「年次報告書は今月末までにすべての株主に配布される」"
+  },
+  {
+    q: "Mr. Tanaka has been with the company _____ fifteen years.",
+    choices: ["since","for","during","by"],
+    answer: 1,
+    exp: "期間を表すには for を使う。since は起点（since 2009）に使う。「田中氏は15年間在籍している」"
+  },
+  {
+    q: "The new product launch exceeded _____ expectations.",
+    choices: ["us","our","we","ours"],
+    answer: 1,
+    exp: "名詞 expectations の前には所有格 our を使う。「新製品の発売は私たちの期待を上回った」"
+  },
+  {
+    q: "Employees are _____ to wear identification badges at all times.",
+    choices: ["required","requiring","requirement","require"],
+    answer: 0,
+    exp: "be + 過去分詞の受動態。「従業員は常にIDバッジを着用することが義務付けられている」"
+  },
+  {
+    q: "The conference room is available _____ reservation.",
+    choices: ["on","by","at","for"],
+    answer: 0,
+    exp: "「on reservation（予約制で）」が正しいイディオム。「会議室は予約制で利用可能です」"
+  },
+  {
+    q: "Please submit your expense report _____ you return from the business trip.",
+    choices: ["while","after","during","until"],
+    answer: 1,
+    exp: "after は「〜した後で」。while は同時進行、during は前置詞（節は不可）、until は「〜するまで」。「出張から戻ったら経費報告書を提出してください」"
+  },
+  {
+    q: "The CEO made a _____ decision to expand into the Asian market.",
+    choices: ["strategically","strategic","strategy","strategies"],
+    answer: 1,
+    exp: "名詞 decision を修飾するには形容詞 strategic が必要。副詞の strategically は動詞・形容詞を修飾する。「CEOはアジア市場に進出する戦略的な決断を下した」"
+  },
+  {
+    q: "Sales figures for the third quarter were _____ than expected.",
+    choices: ["high","higher","highest","highly"],
+    answer: 1,
+    exp: "than があるので比較級 higher を使う。「第3四半期の売上高は予想より高かった」"
+  },
+  {
+    q: "The manager asked that the report _____ completed by Friday.",
+    choices: ["be","is","was","were"],
+    answer: 0,
+    exp: "ask that節では仮定法現在（原形）を使う。「マネージャーはレポートを金曜日までに完成させるよう求めた」"
+  },
+  {
+    q: "We need to _____ a solution to the production delay as soon as possible.",
+    choices: ["find","found","finding","found"],
+    answer: 0,
+    exp: "need to の後は動詞の原形。「私たちはできるだけ早く生産遅延の解決策を見つける必要がある」"
+  },
+  {
+    q: "The proposal was _____ accepted by the board of directors.",
+    choices: ["unanimous","unanimously","unanimity","unanimousness"],
+    answer: 1,
+    exp: "動詞 accepted を修飾するには副詞 unanimously（全会一致で）が必要。「その提案は取締役会に全会一致で承認された」"
+  },
+  {
+    q: "Customers who purchase _____ three items will receive a 10% discount.",
+    choices: ["more than","less than","fewer than","at most"],
+    answer: 0,
+    exp: "「3つ以上購入する」= more than three items。「3つより多く購入した顧客は10%割引を受ける」"
+  },
+  {
+    q: "The maintenance team will _____ the elevators next Tuesday.",
+    choices: ["inspect","inspection","inspected","inspecting"],
+    answer: 0,
+    exp: "will の後は動詞の原形。inspect（点検する）。「メンテナンスチームは来週火曜日にエレベーターを点検する予定です」"
+  },
+  {
+    q: "All _____ for the position must have at least five years of experience.",
+    choices: ["applicants","applications","applicable","applicably"],
+    answer: 0,
+    exp: "「その職への志願者」= applicants（人）。application は書類・申請書。「その職のすべての応募者は最低5年の経験が必要です」"
+  },
+  {
+    q: "The renovation project is expected to be completed _____ schedule.",
+    choices: ["ahead of","in advance","prior","before to"],
+    answer: 0,
+    exp: "「予定より早く」= ahead of schedule。「改修プロジェクトは予定より早く完了する見込みです」"
+  },
+  {
+    q: "Ms. Chen was _____ impressed with the presentation that she offered the team a bonus.",
+    choices: ["such","so","very","too"],
+    answer: 1,
+    exp: "so ... that構文（とても〜なので...だ）。「チェン氏はプレゼンに非常に感銘を受け、チームにボーナスを提供した」"
+  },
+  {
+    q: "The company _____ its headquarters from Tokyo to Osaka last year.",
+    choices: ["relocated","relocating","has relocated","relocates"],
+    answer: 0,
+    exp: "last year という過去の時点を示す語があるので過去形 relocated を使う。「その会社は昨年、本社を東京から大阪に移転した」"
+  },
+  {
+    q: "Employees should notify _____ supervisor before taking time off.",
+    choices: ["their","they","them","theirs"],
+    answer: 0,
+    exp: "名詞 supervisor の前に所有格 their を使う。「従業員は休暇を取る前に上司に通知すること」"
+  },
+  {
+    q: "The new software update will make the system _____ efficient.",
+    choices: ["more","much more","the most","very"],
+    answer: 1,
+    exp: "比較の強調には much more が自然。「新しいソフトウェアアップデートにより、システムははるかに効率的になる」"
+  },
+  {
+    q: "The budget _____ by the finance department must be approved by the CEO.",
+    choices: ["proposed","proposing","proposal","proposes"],
+    answer: 0,
+    exp: "名詞 budget を後置修飾する過去分詞（proposed by...）。「財務部門が提案した予算はCEOの承認が必要だ」"
+  },
+  {
+    q: "Sales increased _____ 15% in the second quarter.",
+    choices: ["by","with","in","at"],
+    answer: 0,
+    exp: "変化の差異を表すには by を使う。「第2四半期に売上が15%増加した」"
+  },
+  {
+    q: "The training session will be _____ in the main conference room.",
+    choices: ["held","hold","holding","holds"],
+    answer: 0,
+    exp: "be動詞＋過去分詞の受動態。「研修セッションはメイン会議室で開催される予定です」"
+  },
+  {
+    q: "Workers are advised to _____ from using personal devices during working hours.",
+    choices: ["refrain","reflect","reform","refresh"],
+    answer: 0,
+    exp: "refrain from doing（〜することを控える）が正しいコロケーション。「勤務時間中は個人の端末を使用することを控えるよう求められています」"
+  },
+  {
+    q: "The event drew a large _____ despite the rainy weather.",
+    choices: ["audience","viewer","spectator","attendee"],
+    answer: 0,
+    exp: "draw an audience（観客を集める）が自然なコロケーション。「雨天にもかかわらず、イベントは大勢の観客を集めた」"
+  },
+  {
+    q: "The new regulations will take _____ next April.",
+    choices: ["effect","affect","effective","effectively"],
+    answer: 0,
+    exp: "take effect（効力を持つ、施行される）が正しいイディオム。「新しい規制は来年4月に施行されます」"
+  },
+  {
+    q: "She has _____ experience in international marketing.",
+    choices: ["extensive","extension","extend","extensively"],
+    answer: 0,
+    exp: "名詞 experience を修飾するには形容詞 extensive（豊富な）が必要。「彼女は国際マーケティングで豊富な経験を持っている」"
+  },
+  {
+    q: "The results _____ from the survey will be published next month.",
+    choices: ["gathered","gathering","gathers","gather"],
+    answer: 0,
+    exp: "名詞 results を後置修飾する過去分詞（gathered from...）。「調査で集められた結果は来月公表される予定です」"
+  },
+  {
+    q: "Please _____ that all windows are closed before leaving the office.",
+    choices: ["ensure","assure","insure","secure"],
+    answer: 0,
+    exp: "ensure that（〜を確認する）が正しい使い方。assure は人を安心させる、insure は保険をかける。「退社前にすべての窓が閉まっていることを確認してください」"
+  },
+  {
+    q: "The project deadline has been _____ to the end of the month.",
+    choices: ["extended","expanding","extended to","prolonged"],
+    answer: 0,
+    exp: "extend（延長する）の過去分詞で受動態。「プロジェクトの締切が月末まで延長された」"
+  },
+  {
+    q: "Management is _____ the possibility of opening a new branch.",
+    choices: ["considering","considered","consideration","consider"],
+    answer: 0,
+    exp: "is の後に現在分詞（be doing）で進行形。「経営陣は新しい支店を開設する可能性を検討しています」"
+  },
+];
+
+const PART7_PASSAGES = [
+  {
+    title: "Memo: Company Holiday Policy Update",
+    passage: `TO: All Staff
+FROM: Human Resources Department
+DATE: October 15
+SUBJECT: Update to Annual Leave Policy
+
+Effective January 1 next year, the company will revise its annual leave policy. All full-time employees will be entitled to 20 paid vacation days per year, an increase from the current 15 days. Part-time employees working more than 20 hours per week will receive 10 paid days, up from 8 days.
+
+Additionally, unused vacation days may be carried over to the following year, with a maximum carryover of 5 days. Employees wishing to take more than 5 consecutive vacation days must submit a request to their department manager at least four weeks in advance.
+
+The revised policy does not affect sick leave or public holidays. Employees are encouraged to use their vacation days to maintain a healthy work-life balance. For further inquiries, please contact the HR department at hr@company.com.`,
+    questions: [
+      {
+        q: "How many paid vacation days will full-time employees receive under the new policy?",
+        choices: ["15 days", "18 days", "20 days", "25 days"],
+        answer: 2,
+        exp: "パッセージに「20 paid vacation days per year」と記載されています。"
+      },
+      {
+        q: "What must employees do if they want to take more than 5 consecutive days off?",
+        choices: [
+          "Email the HR department",
+          "Submit a request to their manager at least four weeks in advance",
+          "Contact their coworkers to cover their duties",
+          "Take an online leave application form"
+        ],
+        answer: 1,
+        exp: "「must submit a request to their department manager at least four weeks in advance」と記載されています。"
+      },
+      {
+        q: "What is NOT changed by the new policy?",
+        choices: [
+          "Annual leave days for full-time employees",
+          "Annual leave days for part-time employees",
+          "Carryover rules",
+          "Sick leave"
+        ],
+        answer: 3,
+        exp: "「The revised policy does not affect sick leave or public holidays.」と明記されています。"
+      }
+    ]
+  },
+  {
+    title: "Advertisement: Project Manager Position",
+    passage: `TechVision Solutions is seeking an experienced Project Manager to join our growing team in San Francisco, California.
+
+RESPONSIBILITIES:
+• Lead cross-functional project teams of 5–15 members
+• Develop and manage project timelines and budgets
+• Communicate progress to senior management and clients
+• Identify risks and implement mitigation strategies
+
+QUALIFICATIONS:
+• Bachelor's degree in Business Administration, Engineering, or related field
+• Minimum 5 years of project management experience
+• PMP certification preferred but not required
+• Proficiency in project management software (e.g., Asana, Jira)
+• Strong communication and leadership skills
+
+SALARY AND BENEFITS:
+• Competitive salary ($90,000–$110,000 annually)
+• Health, dental, and vision insurance
+• 401(k) retirement plan with 4% company match
+• Flexible working hours and remote work options available
+
+To apply, please send your resume and a cover letter to careers@techvision.com by November 30. Only shortlisted candidates will be contacted for an interview.`,
+    questions: [
+      {
+        q: "What is the minimum experience required for this position?",
+        choices: ["3 years", "4 years", "5 years", "10 years"],
+        answer: 2,
+        exp: "「Minimum 5 years of project management experience」と記載されています。"
+      },
+      {
+        q: "Which statement about the PMP certification is true?",
+        choices: [
+          "It is mandatory for all applicants",
+          "It is preferred but not required",
+          "It must be obtained within one year of hiring",
+          "It is not mentioned in the advertisement"
+        ],
+        answer: 1,
+        exp: "「PMP certification preferred but not required」と記載されています。"
+      },
+      {
+        q: "What should applicants send to apply for this position?",
+        choices: [
+          "Only a resume",
+          "A resume and reference letters",
+          "A resume and a cover letter",
+          "An online application form"
+        ],
+        answer: 2,
+        exp: "「please send your resume and a cover letter to careers@techvision.com」と記載されています。"
+      }
+    ]
+  },
+  {
+    title: "Email: Product Launch Meeting",
+    passage: `From: Sarah Kim <s.kim@globaltech.com>
+To: Product Team <product-team@globaltech.com>
+Subject: Product Launch Kick-off Meeting – Action Required
+Date: Wednesday, March 5
+
+Hi Team,
+
+I hope everyone is doing well. As we approach the launch of our new software product, VisioTrack 3.0, I'd like to schedule a kick-off meeting to align on our strategy and assign responsibilities.
+
+Meeting Details:
+• Date: Friday, March 7
+• Time: 2:00 PM – 4:00 PM
+• Location: Conference Room B / Virtual (link below)
+• Zoom Link: zoom.us/j/123456789
+
+Agenda:
+1. Review of VisioTrack 3.0 features (30 min)
+2. Marketing strategy overview (30 min)
+3. Task assignment and timeline (45 min)
+4. Q&A and open discussion (15 min)
+
+Please come prepared with any questions or concerns about the launch. I have attached the latest product specification document for your review prior to the meeting.
+
+If you cannot attend in person, please use the Zoom link above. If you are unable to attend at all, please notify me by Thursday noon so I can arrange a recording.
+
+Looking forward to a productive meeting!
+
+Best regards,
+Sarah Kim
+Product Manager`,
+    questions: [
+      {
+        q: "How long is the task assignment and timeline section scheduled to last?",
+        choices: ["15 minutes", "30 minutes", "45 minutes", "60 minutes"],
+        answer: 2,
+        exp: "アジェンダに「Task assignment and timeline (45 min)」と記載されています。"
+      },
+      {
+        q: "What should team members do if they cannot attend the meeting at all?",
+        choices: [
+          "Send an email after the meeting for the minutes",
+          "Use the Zoom link to attend virtually",
+          "Notify Sarah by Thursday noon",
+          "Ask a colleague to represent them"
+        ],
+        answer: 2,
+        exp: "「please notify me by Thursday noon so I can arrange a recording」と記載されています。"
+      },
+      {
+        q: "What has Sarah attached to the email?",
+        choices: [
+          "The meeting minutes from the last meeting",
+          "The latest product specification document",
+          "The marketing strategy overview",
+          "A list of task assignments"
+        ],
+        answer: 1,
+        exp: "「I have attached the latest product specification document for your review prior to the meeting.」と記載されています。"
+      }
+    ]
+  }
+];
+
+const WRITING_PROMPTS = {
+  email: [
+    {
+      prompt: `あなたは営業担当者です。顧客のJohn Smithから注文した商品の配送が3日以上遅れているとのクレームメールを受け取りました。お詫びと対応策を伝えるEメールを書いてください。\n\n・お詫びを述べること\n・遅延の理由を簡単に説明すること\n・具体的な対応策（送料無料、割引など）を提案すること\n・今後の関係維持への意欲を示すこと`,
+      notes: "推奨: 150〜200語 / 宛名・署名を含めること",
+      model: `Dear Mr. Smith,
+
+Thank you for reaching out to us. I sincerely apologize for the delay in delivering your order. We understand how frustrating this must be, and I take full responsibility for the inconvenience caused.
+
+The delay was due to an unexpected inventory shortage at our distribution center, which has since been resolved. Your order is now scheduled to be shipped today and should arrive within two business days.
+
+As an apology for this experience, I would like to offer you a full refund of your shipping fee, along with a 15% discount on your next purchase. I will send you a tracking number as soon as your package is dispatched.
+
+We value your business greatly and are committed to ensuring this does not happen again. Please do not hesitate to contact me directly if you have any further concerns.
+
+Thank you for your patience and understanding.
+
+Best regards,
+[Your Name]
+Sales Representative`
+    },
+    {
+      prompt: `あなたは人事部門のマネージャーです。新しい社内研修プログラムについて全社員に案内するEメールを書いてください。\n\n・研修の目的\n・日程と場所（来週月曜日、本社3階会議室）\n・参加の義務（全員必須）\n・準備してくること`,
+      notes: "推奨: 120〜180語 / 全社員向けの文体",
+      model: `Subject: Mandatory Training Session – Next Monday
+
+Dear All,
+
+I am writing to inform you of a mandatory training session that will be held for all employees next Monday in Conference Room 3A on the third floor of our headquarters.
+
+The session will run from 9:00 AM to 12:00 PM and is designed to update all staff on our new internal procedures and compliance requirements. Attendance is required for all full-time and part-time employees without exception.
+
+Please come prepared with a notebook and any questions you may have regarding current workflows. Training materials will be provided on the day, but we encourage you to review the updated policy document shared on the company intranet beforehand.
+
+If you have a scheduling conflict, please contact me immediately so we can make alternative arrangements.
+
+Thank you for your cooperation.
+
+Best regards,
+[Your Name]
+HR Manager`
+    },
+  ],
+  essay: [
+    {
+      prompt: `次のトピックについてあなたの意見を述べてください。\n\n"Do you agree or disagree with the following statement?\nWorking from home is more productive than working in an office."\n\n理由と具体例を挙げながら、あなたの立場を明確に述べてください。`,
+      notes: "推奨: 200〜300語 / 序論・本論・結論の構成",
+      model: `I agree that working from home can be more productive than working in an office, although this largely depends on the individual and their role.
+
+First, remote work eliminates time-consuming commutes. Employees who previously spent one to two hours traveling each day can instead use that time to focus on their work. For example, a study by Stanford University found that remote workers were 13% more productive than their office-based counterparts, partly due to fewer interruptions.
+
+Second, working from home allows employees to customize their environment. They can choose when to work during their most focused hours and create a workspace that suits their needs. This flexibility often leads to higher job satisfaction and, consequently, better output.
+
+However, I acknowledge that some people struggle with home distractions, such as family responsibilities or limited workspace. Additionally, roles that require frequent collaboration may suffer without face-to-face interaction.
+
+In conclusion, while remote work is not universally more productive, it offers significant advantages for many employees when supported by clear communication and appropriate tools. Companies should consider flexible arrangements that allow individuals to choose where they work best.`
+    },
+    {
+      prompt: `次のトピックについてあなたの意見を述べてください。\n\n"Do you agree or disagree with the following statement?\nCompanies should prioritize hiring experienced workers over recent graduates."\n\n理由と具体例を挙げながら、あなたの立場を明確に述べてください。`,
+      notes: "推奨: 200〜300語 / 序論・本論・結論の構成",
+      model: `I disagree with the statement that companies should always prioritize hiring experienced workers over recent graduates. While experience is valuable, it should not be the sole criterion for hiring decisions.
+
+Recent graduates bring fresh perspectives and up-to-date knowledge. Universities teach the latest developments in technology, business practices, and research methodologies. For example, a recent computer science graduate may be more familiar with cutting-edge programming languages than a veteran who learned coding a decade ago.
+
+Furthermore, younger employees are often highly motivated and adaptable. They are eager to prove themselves and may be more willing to embrace new challenges and innovative approaches. Many successful companies, including technology giants like Google and Apple, have built their cultures around recruiting talented young people and training them internally.
+
+On the other hand, experienced workers certainly offer practical skills, professional networks, and proven track records. In industries such as medicine or law, experience is genuinely critical to performance and safety.
+
+In conclusion, the best approach is to balance both. Companies should evaluate candidates based on potential, cultural fit, and specific job requirements rather than relying solely on years of experience. A diverse workforce that includes both seasoned professionals and ambitious newcomers tends to be the most innovative and resilient.`
+    }
+  ]
+};
+
+const FLASHCARD_DATA = [
+  // Business
+  { word: "facilitate", meaning: "促進する、容易にする", pos: "v.", cat: "business", example: "The new system will facilitate communication between departments." },
+  { word: "collaborate", meaning: "協力する、共同作業する", pos: "v.", cat: "business", example: "We need to collaborate with other teams to meet the deadline." },
+  { word: "implement", meaning: "実施する、実行する", pos: "v.", cat: "business", example: "The company will implement the new policy next month." },
+  { word: "initiative", meaning: "取り組み、主導権", pos: "n.", cat: "business", example: "The CEO launched a new initiative to reduce costs." },
+  { word: "streamline", meaning: "効率化する、合理化する", pos: "v.", cat: "business", example: "We are working to streamline our production process." },
+  { word: "comprehensive", meaning: "包括的な、総合的な", pos: "adj.", cat: "business", example: "She prepared a comprehensive report on market trends." },
+  { word: "mandatory", meaning: "義務的な、必須の", pos: "adj.", cat: "business", example: "Attendance at the training session is mandatory for all staff." },
+  { word: "subsequent", meaning: "その後の、続く", pos: "adj.", cat: "business", example: "The first meeting went well, and subsequent discussions were productive." },
+  // Finance
+  { word: "revenue", meaning: "収益、売上高", pos: "n.", cat: "finance", example: "The company's annual revenue increased by 20% this year." },
+  { word: "expenditure", meaning: "支出、費用", pos: "n.", cat: "finance", example: "The department must reduce its expenditure by 10%." },
+  { word: "reimburse", meaning: "払い戻す、弁済する", pos: "v.", cat: "finance", example: "Please submit your receipts to be reimbursed for travel expenses." },
+  { word: "allocate", meaning: "割り当てる、配分する", pos: "v.", cat: "finance", example: "The budget has been allocated to different departments." },
+  { word: "fiscal", meaning: "財政上の、会計の", pos: "adj.", cat: "finance", example: "The fiscal year ends on March 31." },
+  { word: "fluctuate", meaning: "変動する、上下する", pos: "v.", cat: "finance", example: "Currency exchange rates fluctuate daily." },
+  // HR
+  { word: "eligible", meaning: "資格がある、適格な", pos: "adj.", cat: "hr", example: "Full-time employees are eligible for the health insurance plan." },
+  { word: "appraisal", meaning: "評価、査定", pos: "n.", cat: "hr", example: "Performance appraisals are conducted twice a year." },
+  { word: "probationary", meaning: "試用期間の", pos: "adj.", cat: "hr", example: "New hires are subject to a three-month probationary period." },
+  { word: "incentive", meaning: "奨励、インセンティブ", pos: "n.", cat: "hr", example: "The sales team receives a bonus as an incentive for meeting targets." },
+  { word: "severance", meaning: "退職金、解雇補償", pos: "n.", cat: "hr", example: "Employees laid off will receive a severance package." },
+  { word: "vacancy", meaning: "空きポスト、欠員", pos: "n.", cat: "hr", example: "We have a vacancy for a marketing manager." },
+  // Travel
+  { word: "itinerary", meaning: "旅程、旅行日程", pos: "n.", cat: "travel", example: "Please review the attached itinerary for our business trip." },
+  { word: "adjacent", meaning: "隣接した、近くの", pos: "adj.", cat: "travel", example: "The hotel is adjacent to the convention center." },
+  { word: "confirmation", meaning: "確認（書）、予約確認", pos: "n.", cat: "travel", example: "I received a confirmation email for my flight booking." },
+  { word: "transit", meaning: "乗り継ぎ、通過", pos: "n.", cat: "transit", example: "Passengers in transit do not need to go through customs." },
+  { word: "amenity", meaning: "設備、アメニティ", pos: "n.", cat: "travel", example: "The hotel offers a range of amenities including a gym and pool." },
+  { word: "complimentary", meaning: "無料の、おまけの", pos: "adj.", cat: "travel", example: "Breakfast is complimentary for all guests." },
+  { word: "expedite", meaning: "早める、迅速化する", pos: "v.", cat: "business", example: "We need to expedite the delivery to meet the client's deadline." },
+  { word: "tentative", meaning: "暫定的な、仮の", pos: "adj.", cat: "business", example: "The meeting schedule is tentative and may change." },
+  { word: "invoice", meaning: "請求書", pos: "n.", cat: "finance", example: "Please send the invoice to our accounting department." },
+  { word: "negotiate", meaning: "交渉する", pos: "v.", cat: "business", example: "We need to negotiate better terms with the supplier." },
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  scores: [],
+  targets: { lr: null, sw: null, date: null },
+  p5: { active: false, questions: [], idx: 0, answers: {}, timer: null, timeLeft: 0, correct: 0 },
+  p7: { passageIdx: 0, qIdx: 0, answers: {} },
+  fc: { cards: [], idx: 0, flipped: false, learned: new Set(), hard: new Set(), cat: 'all' },
+  practiceLog: [],
+  writings: [],
+  writingPromptIdx: { email: 0, essay: 0 },
+  currentWritingPrompt: null,
+};
+
+function save() { localStorage.setItem('toeic_app_v2', JSON.stringify({ scores: state.scores, targets: state.targets, practiceLog: state.practiceLog, writings: state.writings, fc_learned: [...state.fc.learned], fc_hard: [...state.fc.hard] })); }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem('toeic_app_v2') || '{}');
+    if (d.scores) state.scores = d.scores;
+    if (d.targets) state.targets = d.targets;
+    if (d.practiceLog) state.practiceLog = d.practiceLog;
+    if (d.writings) state.writings = d.writings;
+    if (d.fc_learned) state.fc.learned = new Set(d.fc_learned);
+    if (d.fc_hard) state.fc.hard = new Set(d.fc_hard);
+  } catch(e) {}
+}
+
+// ============================================================
+// NAV
+// ============================================================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'scores') renderScoreTable();
+  if (name === 'practice') renderP7Passages();
+  if (name === 'flashcard') loadFlashcards();
+  if (name === 'analysis') renderAnalysis();
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+let dashChartInstance = null;
+function renderDashboard() {
+  const lr = state.scores.filter(s => s.type === 'LR').sort((a,b) => a.date > b.date ? 1 : -1);
+  const sw = state.scores.filter(s => s.type === 'SW').sort((a,b) => a.date > b.date ? 1 : -1);
+  const latestLR = lr[lr.length - 1];
+  const latestSW = sw[sw.length - 1];
+  const prevLR = lr[lr.length - 2];
+  const prevSW = sw[sw.length - 2];
+
+  // L&R
+  const lrVal = document.getElementById('dash-lr-val');
+  const lrDiff = document.getElementById('dash-lr-diff');
+  const lrL = document.getElementById('dash-lr-l');
+  const lrR = document.getElementById('dash-lr-r');
+  if (latestLR) {
+    lrVal.textContent = latestLR.total;
+    lrL.textContent = latestLR.sub1 || '—';
+    lrR.textContent = latestLR.sub2 || '—';
+    if (prevLR) {
+      const d = latestLR.total - prevLR.total;
+      lrDiff.textContent = (d > 0 ? '+' : '') + d + ' 前回比';
+      lrDiff.className = 'diff ' + (d >= 0 ? 'diff-up' : 'diff-down');
+    } else { lrDiff.textContent = ''; }
+  } else { lrVal.textContent = '—'; lrL.textContent = '—'; lrR.textContent = '—'; }
+
+  // S&W
+  const swVal = document.getElementById('dash-sw-val');
+  const swDiff = document.getElementById('dash-sw-diff');
+  const swS = document.getElementById('dash-sw-s');
+  const swW = document.getElementById('dash-sw-w');
+  if (latestSW) {
+    swVal.textContent = latestSW.total;
+    swS.textContent = latestSW.sub1 || '—';
+    swW.textContent = latestSW.sub2 || '—';
+    if (prevSW) {
+      const d = latestSW.total - prevSW.total;
+      swDiff.textContent = (d > 0 ? '+' : '') + d + ' 前回比';
+      swDiff.className = 'diff ' + (d >= 0 ? 'diff-up' : 'diff-down');
+    } else { swDiff.textContent = ''; }
+  } else { swVal.textContent = '—'; swS.textContent = '—'; swW.textContent = '—'; }
+
+  // Chart
+  const ctx = document.getElementById('dashChart').getContext('2d');
+  if (dashChartInstance) dashChartInstance.destroy();
+  const allDates = [...new Set([...lr.map(s=>s.date), ...sw.map(s=>s.date)])].sort();
+  if (allDates.length === 0) {
+    dashChartInstance = new Chart(ctx, { type: 'line', data: { labels: [], datasets: [] }, options: { plugins: { legend: { display: false } } } });
+  } else {
+    dashChartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: lr.map(s => s.date),
+        datasets: [
+          { label: 'L&R', data: lr.map(s => s.total), borderColor: '#1a73e8', backgroundColor: 'rgba(26,115,232,0.08)', tension: 0.3, pointRadius: 4, yAxisID: 'y' },
+          { label: 'S&W', data: sw.map(s => ({ x: s.date, y: s.total })), borderColor: '#9c27b0', backgroundColor: 'rgba(156,39,176,0.08)', tension: 0.3, pointRadius: 4, yAxisID: 'y2' },
+        ]
+      },
+      options: {
+        responsive: true,
+        interaction: { mode: 'index' },
+        plugins: { legend: { position: 'top' } },
+        scales: {
+          y: { min: 0, max: 990, title: { display: true, text: 'L&R' }, position: 'left' },
+          y2: { min: 0, max: 400, title: { display: true, text: 'S&W' }, position: 'right', grid: { drawOnChartArea: false } }
+        }
+      }
+    });
+  }
+
+  // Target banner
+  const t = state.targets;
+  const area = document.getElementById('target-banner-area');
+  if (t.lr || t.sw) {
+    let html = '<div class="target-banner">';
+    if (t.lr) {
+      const gap = t.lr - (latestLR ? latestLR.total : 0);
+      html += `<div><div class="t-type">L&amp;R 目標</div><div class="t-score">${t.lr}</div><div class="t-title">あと ${gap > 0 ? gap : 0} 点</div></div>`;
+    }
+    if (t.sw) {
+      const gap = t.sw - (latestSW ? latestSW.total : 0);
+      html += `<div><div class="t-type">S&amp;W 目標</div><div class="t-score">${t.sw}</div><div class="t-title">あと ${gap > 0 ? gap : 0} 点</div></div>`;
+    }
+    if (t.date) {
+      const days = Math.ceil((new Date(t.date) - new Date()) / 86400000);
+      html += `<div><div class="t-type">目標日まで</div><div class="t-score">${days}</div><div class="t-title">日</div></div>`;
+    }
+    html += '</div>';
+    area.innerHTML = html;
+  } else { area.innerHTML = ''; }
+
+  // Practice stats
+  const pst = document.getElementById('dash-practice-stats');
+  if (state.practiceLog.length === 0) {
+    pst.innerHTML = '<div class="no-data">まだ練習していません</div>';
+  } else {
+    const recent = state.practiceLog.slice(-5).reverse();
+    pst.innerHTML = '<div class="table-wrap"><table><thead><tr><th>日時</th><th>種別</th><th>結果</th></tr></thead><tbody>' +
+      recent.map(r => `<tr><td>${r.date}</td><td>${r.type}</td><td>${r.result}</td></tr>`).join('') +
+      '</tbody></table></div>';
+  }
+}
+
+// ============================================================
+// SCORES
+// ============================================================
+document.getElementById('score-type').addEventListener('change', function() {
+  document.getElementById('lr-fields').style.display = this.value === 'LR' ? 'block' : 'none';
+  document.getElementById('sw-fields').style.display = this.value === 'SW' ? 'block' : 'none';
+});
+document.getElementById('score-date').value = new Date().toISOString().slice(0, 10);
+
+function addScore() {
+  const type = document.getElementById('score-type').value;
+  const date = document.getElementById('score-date').value;
+  if (!date) { alert('日付を入力してください'); return; }
+
+  let total, sub1, sub2;
+  if (type === 'LR') {
+    total = parseInt(document.getElementById('lr-total').value);
+    sub1 = parseInt(document.getElementById('lr-l').value) || null;
+    sub2 = parseInt(document.getElementById('lr-r').value) || null;
+    if (!total || total < 0 || total > 990) { alert('合計スコアを正しく入力してください（0-990）'); return; }
+  } else {
+    total = parseInt(document.getElementById('sw-total').value);
+    sub1 = parseInt(document.getElementById('sw-s').value) || null;
+    sub2 = parseInt(document.getElementById('sw-w').value) || null;
+    if (!total || total < 0 || total > 400) { alert('合計スコアを正しく入力してください（0-400）'); return; }
+  }
+
+  const memo = document.getElementById('score-memo').value;
+  state.scores.push({ id: Date.now(), type, date, total, sub1, sub2, memo });
+  state.scores.sort((a,b) => a.date > b.date ? 1 : -1);
+  save();
+  renderScoreTable();
+
+  // Clear
+  document.getElementById('lr-total').value = '';
+  document.getElementById('lr-l').value = '';
+  document.getElementById('lr-r').value = '';
+  document.getElementById('sw-total').value = '';
+  document.getElementById('sw-s').value = '';
+  document.getElementById('sw-w').value = '';
+  document.getElementById('score-memo').value = '';
+}
+
+function deleteScore(id) {
+  if (!confirm('この記録を削除しますか？')) return;
+  state.scores = state.scores.filter(s => s.id !== id);
+  save();
+  renderScoreTable();
+}
+
+function renderScoreTable() {
+  const tbody = document.getElementById('score-table-body');
+  const empty = document.getElementById('score-empty');
+  if (state.scores.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  tbody.innerHTML = [...state.scores].reverse().map(s => `
+    <tr>
+      <td>${s.date}</td>
+      <td><span class="badge badge-${s.type.toLowerCase()}">${s.type}</span></td>
+      <td><b>${s.total}</b></td>
+      <td>${s.sub1 || '—'}</td>
+      <td>${s.sub2 || '—'}</td>
+      <td style="color:var(--text-muted);font-size:13px;">${s.memo || ''}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteScore(${s.id})">削除</button></td>
+    </tr>
+  `).join('');
+}
+
+// ============================================================
+// PRACTICE - Part 5
+// ============================================================
+function showPracticeTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (tab === 'p7') renderP7Passages();
+  if (tab === 'sw-write') { loadWritingPrompt(); renderSavedWritings(); }
+}
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function startP5() {
+  const count = parseInt(document.getElementById('p5-count').value);
+  const mins = parseInt(document.getElementById('p5-time').value);
+  const shuffled = shuffle(PART5_QUESTIONS).slice(0, Math.min(count, PART5_QUESTIONS.length));
+  state.p5 = { active: true, questions: shuffled, idx: 0, answers: {}, timer: null, timeLeft: mins * 60, correct: 0 };
+
+  document.getElementById('p5-start-screen').style.display = 'none';
+  document.getElementById('p5-quiz-screen').style.display = 'block';
+  document.getElementById('p5-result-screen').style.display = 'none';
+
+  if (mins > 0) startP5Timer();
+  else document.getElementById('p5-timer').textContent = '';
+  renderP5Question();
+}
+
+function startP5Timer() {
+  if (state.p5.timer) clearInterval(state.p5.timer);
+  state.p5.timer = setInterval(() => {
+    state.p5.timeLeft--;
+    const m = Math.floor(state.p5.timeLeft / 60);
+    const s = state.p5.timeLeft % 60;
+    document.getElementById('p5-timer').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+    if (state.p5.timeLeft <= 0) { clearInterval(state.p5.timer); showP5Result(); }
+  }, 1000);
+}
+
+function renderP5Question() {
+  const { questions, idx, answers } = state.p5;
+  const q = questions[idx];
+  const total = questions.length;
+
+  document.getElementById('p5-q-num').textContent = `問題 ${idx+1} / ${total}`;
+  document.getElementById('p5-progress').style.width = ((idx / total) * 100) + '%';
+
+  // Question text
+  const text = q.q.replace('_____', '<span class="blank"></span>');
+  document.getElementById('p5-question').innerHTML = text;
+
+  // Choices
+  const choicesDiv = document.getElementById('p5-choices');
+  const keys = ['A', 'B', 'C', 'D'];
+  const answered = answers[idx] !== undefined;
+  choicesDiv.innerHTML = q.choices.map((c, i) => {
+    let cls = 'choice-btn';
+    if (answered) {
+      cls += i === q.answer ? ' correct' : (i === answers[idx] ? ' incorrect' : '');
+    }
+    return `<button class="${cls}" onclick="answerP5(${i})" ${answered ? 'disabled' : ''}>
+      <span class="choice-key">${keys[i]}</span> ${c}
+    </button>`;
+  }).join('');
+
+  // Explanation
+  const exp = document.getElementById('p5-explanation');
+  if (answered) { exp.innerHTML = '📝 ' + q.exp; exp.classList.add('show'); }
+  else { exp.classList.remove('show'); }
+
+  // Nav buttons
+  document.getElementById('p5-prev-btn').disabled = idx === 0;
+  document.getElementById('p5-next-btn').textContent = idx === total - 1 ? '結果を見る' : '次へ →';
+}
+
+function answerP5(choice) {
+  const { idx, questions } = state.p5;
+  if (state.p5.answers[idx] !== undefined) return;
+  state.p5.answers[idx] = choice;
+  if (choice === questions[idx].answer) state.p5.correct++;
+  renderP5Question();
+}
+
+function p5Next() {
+  const { idx, questions } = state.p5;
+  if (idx === questions.length - 1) { showP5Result(); return; }
+  state.p5.idx++;
+  renderP5Question();
+}
+function p5Prev() {
+  if (state.p5.idx > 0) { state.p5.idx--; renderP5Question(); }
+}
+
+function showP5Result() {
+  if (state.p5.timer) clearInterval(state.p5.timer);
+  document.getElementById('p5-quiz-screen').style.display = 'none';
+  document.getElementById('p5-result-screen').style.display = 'block';
+
+  const total = state.p5.questions.length;
+  const correct = state.p5.correct;
+  const pct = Math.round((correct / total) * 100);
+
+  document.getElementById('p5-result-score').textContent = `${correct} / ${total}`;
+  document.getElementById('p5-result-msg').textContent = `正答率 ${pct}%  ${pct >= 80 ? '素晴らしい！' : pct >= 60 ? 'もう少しで合格レベル！' : '復習が必要です'}`;
+
+  // Review
+  const review = document.getElementById('p5-review');
+  review.innerHTML = '<div class="card-title" style="margin-top:24px;">解説</div>' +
+    state.p5.questions.map((q, i) => {
+      const userAns = state.p5.answers[i];
+      const ok = userAns === q.answer;
+      return `<div style="margin-bottom:16px; padding:14px; background:${ok ? '#e6f4ea' : '#fce8e6'}; border-radius:8px; font-size:13px; line-height:1.7;">
+        <b>Q${i+1}.</b> ${q.q.replace('_____', `<b style="color:${ok?'var(--secondary)':'var(--accent)'}">${q.choices[q.answer]}</b>`)}<br>
+        <span style="color:var(--text-muted);">あなたの答え: ${userAns !== undefined ? q.choices[userAns] : '未回答'} ${ok ? '✓' : '✗'}</span><br>
+        ${q.exp}
+      </div>`;
+    }).join('');
+
+  // Log
+  const now = new Date();
+  state.practiceLog.push({ date: now.toLocaleDateString('ja-JP'), type: `Part 5 (${total}問)`, result: `${correct}/${total} (${pct}%)` });
+  save();
+}
+
+function resetP5() {
+  if (state.p5.timer) clearInterval(state.p5.timer);
+  document.getElementById('p5-start-screen').style.display = 'block';
+  document.getElementById('p5-quiz-screen').style.display = 'none';
+  document.getElementById('p5-result-screen').style.display = 'none';
+}
+
+// ============================================================
+// PRACTICE - Part 7
+// ============================================================
+function renderP7Passages() {
+  const list = document.getElementById('p7-passage-list');
+  if (!list) return;
+  list.innerHTML = PART7_PASSAGES.map((passage, pi) => `
+    <div class="card">
+      <div class="card-title">Passage ${pi+1}: ${passage.title}</div>
+      <div class="passage-box">${passage.passage.replace(/\n/g, '<br>')}</div>
+      <div id="p7-questions-${pi}">
+        ${passage.questions.map((q, qi) => renderP7Question(pi, qi, q)).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderP7Question(pi, qi, q) {
+  const keys = ['A','B','C','D'];
+  const ans = (state.p7.answers[`${pi}-${qi}`]);
+  const answered = ans !== undefined;
+  return `<div style="margin-bottom:20px;">
+    <div style="font-size:14px; font-weight:600; margin-bottom:10px;">Q${qi+1}. ${q.q}</div>
+    <div class="choices">
+      ${q.choices.map((c,i) => {
+        let cls = 'choice-btn';
+        if (answered) cls += i === q.answer ? ' correct' : (i === ans ? ' incorrect' : '');
+        return `<button class="${cls}" onclick="answerP7(${pi},${qi},${i})" ${answered ? 'disabled' : ''}>
+          <span class="choice-key">${keys[i]}</span>${c}
+        </button>`;
+      }).join('')}
+    </div>
+    ${answered ? `<div class="explanation show">📝 ${q.exp}</div>` : ''}
+  </div>`;
+}
+
+function answerP7(pi, qi, choice) {
+  const key = `${pi}-${qi}`;
+  if (state.p7.answers[key] !== undefined) return;
+  state.p7.answers[key] = choice;
+  const q = PART7_PASSAGES[pi].questions[qi];
+  const ok = choice === q.answer;
+  // Log
+  const now = new Date();
+  state.practiceLog.push({ date: now.toLocaleDateString('ja-JP'), type: 'Part 7', result: ok ? '正解 ✓' : '不正解 ✗' });
+  save();
+  // Re-render just this passage
+  const container = document.getElementById(`p7-questions-${pi}`);
+  container.innerHTML = PART7_PASSAGES[pi].questions.map((q2, qi2) => renderP7Question(pi, qi2, q2)).join('');
+}
+
+// ============================================================
+// PRACTICE - S&W Writing
+// ============================================================
+let modelAnswerVisible = false;
+let currentWritingPromptData = null;
+
+function loadWritingPrompt() {
+  const cat = document.getElementById('writing-cat').value;
+  const prompts = WRITING_PROMPTS[cat];
+  const idx = Math.floor(Math.random() * prompts.length);
+  currentWritingPromptData = prompts[idx];
+
+  document.getElementById('writing-prompt-text').innerHTML = currentWritingPromptData.prompt.replace(/\n/g, '<br>');
+  document.getElementById('writing-notes').textContent = currentWritingPromptData.notes || '';
+  document.getElementById('writing-area').value = '';
+  document.getElementById('word-count').textContent = '0';
+  document.getElementById('model-answer-card').style.display = 'none';
+  modelAnswerVisible = false;
+}
+
+function updateWordCount() {
+  const text = document.getElementById('writing-area').value.trim();
+  const count = text ? text.split(/\s+/).length : 0;
+  document.getElementById('word-count').textContent = count;
+}
+
+function saveWriting() {
+  const text = document.getElementById('writing-area').value.trim();
+  if (!text) { alert('文章を入力してください'); return; }
+  const cat = document.getElementById('writing-cat').value;
+  state.writings.unshift({ id: Date.now(), date: new Date().toLocaleDateString('ja-JP'), cat, text: text.slice(0, 200) + (text.length > 200 ? '...' : '') });
+  save();
+  renderSavedWritings();
+  alert('保存しました！');
+}
+
+function clearWriting() {
+  document.getElementById('writing-area').value = '';
+  document.getElementById('word-count').textContent = '0';
+}
+
+function showModelAnswer() {
+  if (!currentWritingPromptData) return;
+  const card = document.getElementById('model-answer-card');
+  const text = document.getElementById('model-answer-text');
+  card.style.display = 'block';
+  text.innerHTML = currentWritingPromptData.model.replace(/\n/g, '<br>');
+  card.scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderSavedWritings() {
+  const list = document.getElementById('saved-writings-list');
+  if (state.writings.length === 0) { list.innerHTML = '<div class="no-data">まだ保存した解答はありません</div>'; return; }
+  list.innerHTML = state.writings.map(w => `
+    <div style="padding:12px 0; border-bottom:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+        <span class="tag">${w.cat === 'email' ? 'Eメール' : '意見文'}</span>
+        <span style="font-size:12px; color:var(--text-muted);">${w.date}</span>
+      </div>
+      <div style="font-size:13px; color:var(--text-muted); line-height:1.6;">${w.text}</div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// FLASHCARD
+// ============================================================
+function loadFlashcards() {
+  const cat = document.getElementById('fc-category').value;
+  const cards = cat === 'all' ? FLASHCARD_DATA : FLASHCARD_DATA.filter(c => c.cat === cat);
+  state.fc.cards = shuffle(cards);
+  state.fc.idx = 0;
+  state.fc.flipped = false;
+  document.getElementById('flashcard').classList.remove('flipped');
+  renderFlashcard();
+}
+
+function renderFlashcard() {
+  const { cards, idx, flipped, learned } = state.fc;
+  if (cards.length === 0) return;
+  const card = cards[idx];
+  const mode = document.getElementById('fc-mode').value;
+
+  const frontWord = mode === 'en-ja' ? card.word : card.meaning;
+  const frontSub = mode === 'en-ja' ? card.pos : '(英語を答えてください)';
+  const backMeaning = mode === 'en-ja' ? card.meaning : card.word;
+  const backEx = card.example;
+
+  document.getElementById('fc-front-word').textContent = frontWord;
+  document.getElementById('fc-front-sub').textContent = frontSub;
+  document.getElementById('fc-back-meaning').textContent = backMeaning;
+  document.getElementById('fc-back-ex').textContent = backEx;
+  document.getElementById('fc-counter').textContent = `${idx + 1} / ${cards.length}`;
+  document.getElementById('fc-learned-count').textContent = learned.size;
+  document.getElementById('fc-total-count').textContent = cards.length;
+}
+
+function flipCard() {
+  state.fc.flipped = !state.fc.flipped;
+  document.getElementById('flashcard').classList.toggle('flipped');
+}
+
+function fcNext() {
+  const cards = state.fc.cards;
+  state.fc.idx = (state.fc.idx + 1) % cards.length;
+  state.fc.flipped = false;
+  document.getElementById('flashcard').classList.remove('flipped');
+  renderFlashcard();
+}
+function fcPrev() {
+  const cards = state.fc.cards;
+  state.fc.idx = (state.fc.idx - 1 + cards.length) % cards.length;
+  state.fc.flipped = false;
+  document.getElementById('flashcard').classList.remove('flipped');
+  renderFlashcard();
+}
+
+function fcMark(level) {
+  const card = state.fc.cards[state.fc.idx];
+  if (level === 'ok') { state.fc.learned.add(card.word); state.fc.hard.delete(card.word); }
+  else { state.fc.hard.add(card.word); state.fc.learned.delete(card.word); }
+  save();
+  fcNext();
+}
+
+function resetFcProgress() {
+  if (!confirm('進捗をリセットしますか？')) return;
+  state.fc.learned = new Set();
+  state.fc.hard = new Set();
+  save();
+  renderFlashcard();
+}
+
+// ============================================================
+// ANALYSIS
+// ============================================================
+let lrChartInst = null, swChartInst = null;
+
+function renderAnalysis() {
+  // Load targets
+  if (state.targets.lr) document.getElementById('target-lr').value = state.targets.lr;
+  if (state.targets.sw) document.getElementById('target-sw').value = state.targets.sw;
+  if (state.targets.date) document.getElementById('target-date').value = state.targets.date;
+
+  // L&R chart
+  const lr = state.scores.filter(s => s.type === 'LR').sort((a,b) => a.date > b.date ? 1 : -1);
+  const sw = state.scores.filter(s => s.type === 'SW').sort((a,b) => a.date > b.date ? 1 : -1);
+
+  const ctx1 = document.getElementById('lrChart').getContext('2d');
+  if (lrChartInst) lrChartInst.destroy();
+  lrChartInst = new Chart(ctx1, {
+    type: 'line',
+    data: {
+      labels: lr.map(s => s.date),
+      datasets: [
+        { label: 'Total', data: lr.map(s => s.total), borderColor: '#1a73e8', tension: 0.3, pointRadius: 4 },
+        { label: 'Listening', data: lr.map(s => s.sub1), borderColor: '#34a853', tension: 0.3, pointRadius: 4, borderDash: [5,3] },
+        { label: 'Reading', data: lr.map(s => s.sub2), borderColor: '#ea4335', tension: 0.3, pointRadius: 4, borderDash: [5,3] },
+      ]
+    },
+    options: { responsive: true, scales: { y: { min: 0, max: 990 } }, plugins: { legend: { position: 'top' } } }
+  });
+
+  const ctx2 = document.getElementById('swChart').getContext('2d');
+  if (swChartInst) swChartInst.destroy();
+  swChartInst = new Chart(ctx2, {
+    type: 'line',
+    data: {
+      labels: sw.map(s => s.date),
+      datasets: [
+        { label: 'Total', data: sw.map(s => s.total), borderColor: '#9c27b0', tension: 0.3, pointRadius: 4 },
+        { label: 'Speaking', data: sw.map(s => s.sub1), borderColor: '#ff9800', tension: 0.3, pointRadius: 4, borderDash: [5,3] },
+        { label: 'Writing', data: sw.map(s => s.sub2), borderColor: '#00bcd4', tension: 0.3, pointRadius: 4, borderDash: [5,3] },
+      ]
+    },
+    options: { responsive: true, scales: { y: { min: 0, max: 400 } }, plugins: { legend: { position: 'top' } } }
+  });
+
+  // P5 accuracy
+  const p5logs = state.practiceLog.filter(l => l.type.startsWith('Part 5'));
+  const p5div = document.getElementById('p5-accuracy-chart');
+  if (p5logs.length === 0) {
+    p5div.innerHTML = '<div class="no-data">Part 5練習記録なし</div>';
+  } else {
+    p5div.innerHTML = p5logs.map(l => `
+      <div class="stat-row">
+        <span style="font-size:13px;min-width:100px;">${l.date}</span>
+        <span style="font-size:13px;">${l.type}</span>
+        <span style="font-size:13px; font-weight:700; min-width:100px; text-align:right;">${l.result}</span>
+      </div>
+    `).join('');
+  }
+
+  // Study log
+  const logDiv = document.getElementById('study-log-list');
+  if (state.practiceLog.length === 0) {
+    logDiv.innerHTML = '<div class="no-data">まだ練習記録がありません</div>';
+  } else {
+    logDiv.innerHTML = '<div class="table-wrap"><table><thead><tr><th>日時</th><th>種別</th><th>結果</th></tr></thead><tbody>' +
+      [...state.practiceLog].reverse().map(l => `<tr><td>${l.date}</td><td>${l.type}</td><td>${l.result}</td></tr>`).join('') +
+      '</tbody></table></div>';
+  }
+}
+
+function saveTargets() {
+  state.targets.lr = parseInt(document.getElementById('target-lr').value) || null;
+  state.targets.sw = parseInt(document.getElementById('target-sw').value) || null;
+  state.targets.date = document.getElementById('target-date').value || null;
+  save();
+  alert('目標を保存しました！');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+load();
+renderDashboard();
+renderP7Passages();
+loadWritingPrompt();
+renderSavedWritings();
+loadFlashcards();
+document.getElementById('score-date').value = new Date().toISOString().slice(0, 10);
+</script>
+</body>
+</html>
